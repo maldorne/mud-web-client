@@ -92,6 +92,9 @@ All configuration is done through URL query parameters. No config files or envir
 | `ttype`     | `maldorne.org`                   | Terminal type sent to MUD                |
 | `debug`     | `0`                              | Enable debug mode (`1` to enable)        |
 | `separator` | `;`                              | Command separator character              |
+| `mode`      | `embed`                          | `embed` terminal or `full` panel layout  |
+
+`?embed=1` is still accepted as a legacy alias for `?mode=embed`.
 
 ### Examples
 
