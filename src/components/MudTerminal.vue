@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -100,8 +100,10 @@ function submitCommand() {
 }
 
 /* ── Lifecycle ────────────────────────────────── */
-onMounted(async () => {
-  await nextTick();
+// Create the terminal synchronously: the parent's onMounted runs right
+// after this one and writes to the terminal straight away (e.g. the
+// "Connecting to proxy..." line), so it must already exist by then.
+onMounted(() => {
   if (!terminalRef.value) return;
 
   terminal = new Terminal({
