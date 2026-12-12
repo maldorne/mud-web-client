@@ -32,6 +32,11 @@ function onCommand(cmd: string) {
   if (handler) handler(cmd);
 }
 
+function onReconnect() {
+  const handler = props.sharedState.onReconnect as (() => void) | undefined;
+  if (handler) handler();
+}
+
 const passwordMode = ref(false);
 
 watch(
@@ -47,6 +52,8 @@ watch(
     ref="terminalRef"
     :password-mode="passwordMode"
     :padded="true"
+    :disconnected="!!sharedState.disconnected"
     @command="onCommand"
+    @reconnect="onReconnect"
   />
 </template>

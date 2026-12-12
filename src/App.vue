@@ -22,6 +22,8 @@ const sharedState = reactive<Record<string, unknown>>({
   passwordMode: false,
   gmcpLog: [] as string[],
   onCommand: (raw: string) => onCommand(raw),
+  disconnected: false,
+  onReconnect: () => reconnect(),
 });
 
 /* ── Refs ─────────────────────────────────────── */
@@ -84,10 +86,23 @@ socket.onData((raw) => {
 });
 
 socket.onClose(() => {
+  parser.flush();
+  sharedState.disconnected = true;
   getTerminal()?.writeln(
-    '\r\n\x1b[32mConnection closed. Refresh to reconnect.\x1b[0m',
+    '\r\n\x1b[32mConnection closed. ' +
+      'Press Enter or click Reconnect.\x1b[0m',
   );
 });
+
+/* ── Reconnect without reloading (keeps scrollback and history) ── */
+function reconnect() {
+  if (socket.connected.value || !sharedState.disconnected) return;
+  sharedState.disconnected = false;
+  parser.reset();
+  sharedState.passwordMode = false;
+  getTerminal()?.writeln('\x1b[32mReconnecting...\x1b[0m');
+  socket.connect();
+}
 
 /* ── Command handling ─────────────────────────── */
 function onCommand(raw: string) {
@@ -149,7 +164,9 @@ onBeforeUnmount(() => {
     <MudTerminal
       ref="embedTerminalRef"
       :password-mode="parser.passwordMode.value"
+      :disconnected="!!sharedState.disconnected"
       @command="onCommand"
+      @reconnect="reconnect"
     />
     <div v-if="socket.error.value" class="error-bar">
       {{ socket.error.value }}

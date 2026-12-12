@@ -8,10 +8,13 @@ import '@xterm/xterm/css/xterm.css';
 const props = defineProps<{
   passwordMode: boolean;
   padded?: boolean;
+  /** Connection lost: show the reconnect button, Enter reconnects. */
+  disconnected?: boolean;
 }>();
 
 const emit = defineEmits<{
   command: [cmd: string];
+  reconnect: [];
 }>();
 
 /* ── Refs ─────────────────────────────────────── */
@@ -45,6 +48,11 @@ function refit() {
   fitAddon?.fit();
 }
 
+function onReconnectClick() {
+  emit('reconnect');
+  focusInput();
+}
+
 defineExpose({ write, writeln, focusInput, refit });
 
 /* ── Input handling ───────────────────────────── */
@@ -74,6 +82,13 @@ function onKeydown(event: KeyboardEvent) {
 
 function submitCommand() {
   const raw = inputValue.value;
+
+  // While disconnected, an empty line means "reconnect"
+  if (props.disconnected && raw.length === 0) {
+    emit('reconnect');
+    return;
+  }
+
   inputValue.value = '';
   historyIndex = -1;
 
@@ -179,6 +194,15 @@ watch(
   <div :class="['mud-terminal', { 'mud-terminal--padded': padded }]">
     <div class="terminal-wrapper">
       <div ref="terminalRef" class="terminal-container"></div>
+      <button
+        v-if="disconnected"
+        type="button"
+        class="reconnect-button"
+        title="Reconnect to the server"
+        @click.stop="onReconnectClick"
+      >
+        <span aria-hidden="true">&#x21bb;</span> Reconnect
+      </button>
       <div class="input-bar">
         <span class="input-prompt">&gt;</span>
         <input
@@ -220,6 +244,29 @@ watch(
   background: #000;
   border-radius: 0;
   overflow: hidden;
+  position: relative;
+}
+
+.reconnect-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  background: #111;
+  color: #4ec9b0;
+  border: 1px solid #4ec9b0;
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.reconnect-button:hover,
+.reconnect-button:focus-visible {
+  background: #4ec9b0;
+  color: #000;
+  outline: none;
 }
 
 .terminal-container {

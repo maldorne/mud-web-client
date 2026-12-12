@@ -151,3 +151,27 @@ describe('useTelnetParser', () => {
     expect(parser.passwordMode.value).to.equal(false);
   });
 });
+
+describe('useTelnetParser reset', () => {
+  it('clears password mode', () => {
+    const parser = useTelnetParser();
+    parser.parse(bytes([TEL.IAC, TEL.WILL, TEL.ECHO]));
+    expect(parser.passwordMode.value).to.equal(true);
+    parser.reset();
+    expect(parser.passwordMode.value).to.equal(false);
+  });
+
+  it('drops a pending subnegotiation from the previous connection', () => {
+    const parser = useTelnetParser();
+    parser.parse(bytes([TEL.IAC, TEL.SB, TEL.GMCP], 'Char.Vitals'));
+    parser.reset();
+    expect(parser.parse(bytes('Welcome'))).to.equal('Welcome');
+  });
+
+  it('drops a partial UTF-8 sequence from the previous connection', () => {
+    const parser = useTelnetParser();
+    parser.parse(new Uint8Array([0xc3])); // first byte of 'ñ'
+    parser.reset();
+    expect(parser.parse(bytes('ok'))).to.equal('ok');
+  });
+});

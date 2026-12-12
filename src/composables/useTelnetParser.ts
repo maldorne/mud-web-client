@@ -263,10 +263,20 @@ export function useTelnetParser() {
     return '';
   }
 
+  /** Forget all per-connection state before reconnecting. */
+  function reset(): void {
+    pending = null;
+    passwordMode.value = false;
+    // A non-streaming decode() call discards any buffered partial
+    // UTF-8 sequence left over from the previous connection.
+    textDecoder.decode();
+  }
+
   return {
     passwordMode,
     parse,
     flush,
+    reset,
     onGmcp,
     onMsdp,
     onBell,
